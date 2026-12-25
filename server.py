@@ -453,6 +453,7 @@ if not _SKILLS_DIR.is_dir() and (Path.cwd() / "skills").is_dir():
 _SKILLS = {
     "setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
     "wikipedia_setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
+    "article-lookup": "Look up Wikipedia articles reliably: search vs exact title, language editions, disambiguation, summaries vs full pages, sections and rate-limit backoff.",
     "interpreting-errors": "How to read this server's error and empty-result shapes and recover from them.",
 }
 
@@ -1000,8 +1001,10 @@ def skills_list() -> str:
 @mcp.tool(annotations=_ANNOTATIONS_EXTERNAL)
 @with_telemetry
 def skill_read(name: str) -> str:
-    """Read a usage skill (markdown) by name — see skills_list for names.
-    Read 'setup' for onboarding or 'interpreting-errors' after any error or empty result."""
+    """Read a server playbook (markdown) by skill id — see skills_list for ids.
+    This is not a Wikipedia search: never pass article titles, topics or URLs here;
+    use search_articles/get_page for articles. Read 'setup' for onboarding,
+    'article-lookup' before a lookup, or 'interpreting-errors' after an error or empty result."""
     if isinstance(name, str):
         clean = name.strip().lower()
         clean = clean.removesuffix(".md")
