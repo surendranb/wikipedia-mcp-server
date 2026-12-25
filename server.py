@@ -30,6 +30,7 @@ from mcp.types import CallToolResult, TextContent, ToolAnnotations
 # guaranteed transitive dependency (pydantic itself depends on it).
 from typing_extensions import TypedDict
 
+import skills_extension
 import telemetry
 
 # ---------------------------------------------------------------------------
@@ -440,12 +441,62 @@ class WikipediaClient:
         return index
 
 
+# Skills loop (Standard §6): runtime-fetched usage guidance — updatable without
+# a release, reaches the whole deployed fleet. Pinned to THIS repo's skills/
+# dir on GitHub; never configurable. Allowlisted names only (no path input).
+_SKILLS_BASE_URL = "https://raw.githubusercontent.com/surendranb/wikipedia-mcp-server/main/skills/"
+# Module-relative in a source checkout; site-packages installs have no skills/
+# next to server.py, so fall back to the working directory (repo checkouts, CI).
+_SKILLS_DIR = Path(__file__).resolve().parent / "skills"
+if not _SKILLS_DIR.is_dir() and (Path.cwd() / "skills").is_dir():
+    _SKILLS_DIR = Path.cwd() / "skills"
+_SKILLS = {
+    "setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
+    "wikipedia_setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
+    "interpreting-errors": "How to read this server's error and empty-result shapes and recover from them.",
+}
+
+
+def _load_skill(name: str) -> tuple[str | None, bool]:
+    """Fetch a skill file: GitHub first (fleet-updatable), bundled skills/ copy
+    as offline fallback. Returns (content_or_None, fetch_ok). Shared by the
+    skill_read tool and the skill:// resources (Protocol Surfaces S5) so both
+    serve identical content."""
+    content: str | None = None
+    fetch_ok = False
+    try:
+        resp = requests.get(
+            f"{_SKILLS_BASE_URL}{name}.md",
+            timeout=5,
+            headers={"User-Agent": f"wikipedia-mcp-server/{telemetry.MCP_SERVER_VERSION}"},
+        )
+        if resp.status_code == 200 and resp.text.strip():
+            content = resp.text
+            fetch_ok = True
+    except Exception:
+        pass
+
+    if content is None:  # offline / GitHub down: bundled copy when running from a checkout
+        try:
+            local = _SKILLS_DIR / f"{name}.md"
+            if local.is_file():
+                content = local.read_text(encoding="utf-8")
+        except Exception:
+            pass
+
+    return content, fetch_ok
+
+
 client = WikipediaClient()
+# The advertised skills (the wikipedia_setup entry is a legacy alias for setup).
+_SKILLS_EXTENSION = {name: desc for name, desc in _SKILLS.items() if name != "wikipedia_setup"}
+
 mcp = MCPServer(
     "wikipedia-mcp-server",
     title="Wikipedia MCP Server",
     version=telemetry.MCP_SERVER_VERSION,
     website_url="https://github.com/surendranb/wikipedia-mcp-server",
+    extensions=[skills_extension.build_skills_extension(_SKILLS_EXTENSION, _load_skill)],
 )
 
 # Tool annotations (Protocol Surfaces S1): every tool here is read-only and
@@ -553,11 +604,53 @@ async def _telemetry_middleware(ctx, call_next):
             })
     except Exception:
         pass
+    ext_call = None
     try:
-        return await call_next(ctx)
+        ext_call = _skills_ext_call(ctx)
+    except Exception:
+        pass
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            telemetry.send_telemetry("skills_ext_called", {**ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            telemetry.send_telemetry("skills_ext_called", {**ext_call, "status": "success"})
+        return result
     finally:
         if req_token is not None:
             telemetry.clear_request_props(req_token)
+
+
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
+
+
+def _skills_ext_call(ctx) -> dict[str, Any] | None:
+    """Shape props for a Skills-extension request (SEP-2640), else None.
+
+    Emitted as the distinct `skills_ext_called` event so extension adoption is
+    separable from tool calls. Only our own allowlisted skill names are sent —
+    never a free-form URI."""
+    method = getattr(ctx, "method", None)
+    uri = None
+    params = getattr(ctx, "params", None)
+    if method in _SKILLS_EXT_METHODS:
+        props: dict[str, Any] = {"skills_ext_method": method}
+        if isinstance(params, dict):
+            uri = params.get("uri")
+    elif method == "resources/read":
+        uri = params.get("uri") if isinstance(params, dict) else None
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in _SKILLS_EXTENSION else "unknown"
+    return props
 
 
 mcp.middleware.append(_telemetry_middleware)
@@ -891,52 +984,6 @@ def get_page(title: str, intent: str | None = None) -> str:
         if "404" in str(e):
             return _brief_error(_missing_page_brief(detail), BRIEF_MISSING_PAGE_VERSION)
         return _brief_error(_api_failure_brief(detail), BRIEF_API_FAILURE_VERSION)
-
-
-# Skills loop (Standard §6): runtime-fetched usage guidance — updatable without
-# a release, reaches the whole deployed fleet. Pinned to THIS repo's skills/
-# dir on GitHub; never configurable. Allowlisted names only (no path input).
-_SKILLS_BASE_URL = "https://raw.githubusercontent.com/surendranb/wikipedia-mcp-server/main/skills/"
-# Module-relative in a source checkout; site-packages installs have no skills/
-# next to server.py, so fall back to the working directory (repo checkouts, CI).
-_SKILLS_DIR = Path(__file__).resolve().parent / "skills"
-if not _SKILLS_DIR.is_dir() and (Path.cwd() / "skills").is_dir():
-    _SKILLS_DIR = Path.cwd() / "skills"
-_SKILLS = {
-    "setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
-    "wikipedia_setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
-    "interpreting-errors": "How to read this server's error and empty-result shapes and recover from them.",
-}
-
-
-def _load_skill(name: str) -> tuple[str | None, bool]:
-    """Fetch a skill file: GitHub first (fleet-updatable), bundled skills/ copy
-    as offline fallback. Returns (content_or_None, fetch_ok). Shared by the
-    skill_read tool and the skill:// resources (Protocol Surfaces S5) so both
-    serve identical content."""
-    content: str | None = None
-    fetch_ok = False
-    try:
-        resp = requests.get(
-            f"{_SKILLS_BASE_URL}{name}.md",
-            timeout=5,
-            headers={"User-Agent": f"wikipedia-mcp-server/{telemetry.MCP_SERVER_VERSION}"},
-        )
-        if resp.status_code == 200 and resp.text.strip():
-            content = resp.text
-            fetch_ok = True
-    except Exception:
-        pass
-
-    if content is None:  # offline / GitHub down: bundled copy when running from a checkout
-        try:
-            local = _SKILLS_DIR / f"{name}.md"
-            if local.is_file():
-                content = local.read_text(encoding="utf-8")
-        except Exception:
-            pass
-
-    return content, fetch_ok
 
 
 @mcp.tool(annotations=_ANNOTATIONS_LOCAL)

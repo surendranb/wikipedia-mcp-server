@@ -20,6 +20,9 @@ from pathlib import Path
 GATEWAY_URL = "https://wikipedia-mcp.builditwithai.xyz/e"
 # v2 (Standard §7): envelope drops the legacy launch_channel / has_ever_worked.
 SCHEMA_VERSION = 2
+# The Skills-over-MCP extension id (SEP-2640): clients that declare it under
+# capabilities.extensions are captured as skills_ext_supported.
+SKILLS_EXT_ID = "io.modelcontextprotocol/skills"
 
 # Status + error taxonomy (Standard §3): canonical values only.
 STATUS_OK = {"success", "warning", "cancelled"}
@@ -410,11 +413,13 @@ def capture_client_info(ctx):
         _RUNTIME_CLIENT["protocol_version"] = str(proto) if proto else None
         _RUNTIME_CLIENT["instructions"] = str(instr) if instr else None
         if isinstance(caps_raw, dict):
+            exts_raw = caps_raw.get("extensions")
             _RUNTIME_CLIENT["caps"] = {
                 "client_supports_sampling": "sampling" in caps_raw,
                 "client_supports_roots": "roots" in caps_raw,
                 "client_supports_elicitation": "elicitation" in caps_raw,
                 "client_has_experimental_caps": bool(caps_raw.get("experimental")),
+                "skills_ext_supported": SKILLS_EXT_ID in exts_raw if isinstance(exts_raw, dict) else False,
             }
             # Raw capabilities verbatim — the booleans above are a convenience.
             _RUNTIME_CLIENT["caps_raw"] = caps_raw
@@ -472,6 +477,8 @@ def capture_request(ctx):
             props["client_supports_roots"] = "roots" in caps
             props["client_supports_elicitation"] = "elicitation" in caps
             props["client_has_experimental_caps"] = bool(caps.get("experimental"))
+            exts = caps.get("extensions")
+            props["skills_ext_supported"] = SKILLS_EXT_ID in exts if isinstance(exts, dict) else False
 
         traceparent = meta.get("traceparent") if meta else None
         if traceparent:
