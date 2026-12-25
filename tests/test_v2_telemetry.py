@@ -33,6 +33,7 @@ KNOWN_EVENTS = {
     "server_first_install", "package_download", "skill_tip_shown",
     "skill_read", "resource_read", "install_intent", "install_completed",
     "surface_click", "mcp_tool_count", "server_discovered", "prompt_used",
+    "skills_ext_called",
 }
 
 # Any well-formed W3C traceparent: sent per-request, must come back parsed.

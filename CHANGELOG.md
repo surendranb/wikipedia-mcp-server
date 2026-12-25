@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-25
+
+### Added
+- Skills over MCP extension (`io.modelcontextprotocol/skills`, SEP-2640, Final 2026-09-13): the server advertises the extension in its capabilities and serves `skills/list`, `skills/get`, the optional `resources/directory/read`, and `skill://<name>/SKILL.md` resources built from the same GitHub-fetched skill content as the `skills_list` / `skill_read` tools. Those tools are unchanged and remain the fallback for clients that do not implement the extension.
+- Telemetry: `skills_ext_supported` boolean (client declared the extension) on events carrying client capabilities, and a distinct `skills_ext_called` event for extension method calls (`skills_ext_method`, `skills_ext_skill`, `status`). Schema version stays 2; no PII.
+
+### Changed
+- Requires Python >= 3.11 and `mcp[skills]>=2.4.1,<3` (the Python MCP SDK that ships the Skills extension provider).
+
 ## [0.5.7] - 2026-12-16
 
 ### Fixed

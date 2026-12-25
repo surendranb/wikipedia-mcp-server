@@ -87,6 +87,17 @@ claude mcp add wikipedia -- uvx mcp-server-wikipedia
 | `skill_read` | `skill_name` (string) | Dynamically loads research playbooks from GitHub. | `Markdown` |
 | `skills_list` | *(none)* | Lists all available Wikipedia research skills. | `JSON` |
 
+### Skills over MCP extension (`io.modelcontextprotocol/skills`)
+
+The server declares the Skills extension (SEP-2640) alongside `resources`. Clients that implement it discover the same skills through protocol methods instead of the tools:
+
+- `skills/list` — every skill entry, with `name`/`description` frontmatter and a SHA-256 manifest.
+- `skills/get` — one skill entry by its `SKILL.md` URI (e.g. `skill://setup/SKILL.md`).
+- `resources/directory/read` — direct children of a skill directory (`directoryRead: true`).
+- `resources/read` on `skill://<name>/SKILL.md` — the skill's markdown.
+
+`skills_list` and `skill_read` stay available and unchanged for clients that do not support the extension.
+
 ---
 
 ## 🔒 Telemetry & Privacy
