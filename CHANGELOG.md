@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-25
+
+### Added
+- `article-lookup` skill (bundled `skills/article-lookup.md`, served by `skills_list`, `skill_read`, the `skill://article-lookup` resource and the Skills extension): search-first lookup workflow (`search_articles` before `get_page`), `get_summaries` vs `get_page`, `get_toc`/`get_section`, English-only language edition handling, disambiguation recovery, and retry/backoff guidance for HTTP 429 and timeouts. Also corrects `skill_read`'s description to state it reads a server playbook and is not a Wikipedia search.
+- Tests cover the new skill in the extension and legacy tool paths.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

@@ -84,6 +84,7 @@ def test_skills_list_get_and_resource_read():
                 uris = {s.uri for s in page.skills}
                 assert uris == {
                     "skill://setup/SKILL.md",
+                    "skill://article-lookup/SKILL.md",
                     "skill://interpreting-errors/SKILL.md",
                 }, uris
                 for entry in page.skills:
@@ -127,11 +128,16 @@ def test_legacy_tools_unchanged():
             ) as client:
                 listed = await client.call_tool("skills_list", {})
                 names = {s["name"] for s in json.loads(listed.content[0].text)}
-                assert names == {"setup", "interpreting-errors"}
+                assert names == {"setup", "interpreting-errors", "article-lookup"}
                 read = await client.call_tool("skill_read", {"name": "interpreting-errors"})
                 assert "Interpreting errors" in read.content[0].text
+                lookup = await client.call_tool("skill_read", {"name": "article-lookup"})
+                assert "search_articles" in lookup.content[0].text
                 missing = await client.call_tool("skill_read", {"name": "nope"})
                 assert "error" in json.loads(missing.content[0].text)
+                tools = await client.list_tools()
+                desc = next(t.description for t in tools.tools if t.name == "skill_read")
+                assert "playbook" in desc and "article" in desc
 
         asyncio.run(_go())
     finally:
