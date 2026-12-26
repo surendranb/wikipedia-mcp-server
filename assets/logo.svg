@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Wikipedia">
+  <rect x="0" y="0" width="512" height="512" rx="104" fill="#1b1f2a"/>
+  <g transform="translate(256 256) scale(0.82) translate(-256 -256)">
+    <circle cx="256" cy="256" r="196" fill="none" stroke="#f5f6f8" stroke-width="26"/>
+    <ellipse cx="256" cy="256" rx="86" ry="196" fill="none" stroke="#f5f6f8" stroke-width="18"/>
+    <path d="M72 176h368M72 336h368" fill="none" stroke="#f5f6f8" stroke-width="18" stroke-linecap="round"/>
+    <path d="M126 256l58 146 72-146 72 146 58-146" fill="none" stroke="#f5f6f8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

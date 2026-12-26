@@ -72,6 +72,12 @@ claude mcp add wikipedia -- uvx mcp-server-wikipedia
 }
 ```
 
+### E. Google Antigravity (plugin)
+```bash
+agy plugin install https://github.com/surendranb/wikipedia-mcp-server
+```
+The repo ships an Antigravity plugin manifest (`.antigravity-plugin/plugin.json`) and `mcp_config.json` that launches `uvx mcp-server-wikipedia`. Install the [Antigravity CLI](https://antigravity.google/docs/getting-started/) first; telemetry can be disabled by setting `DO_NOT_TRACK=1`.
+
 ---
 
 ## 🛠️ Tools & Capabilities
