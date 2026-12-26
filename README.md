@@ -90,8 +90,8 @@ The repo ships an Antigravity plugin manifest (`.antigravity-plugin/plugin.json`
 | `get_section` | `title` (string), `section_title` (string), `lang` (optional) | Retrieves a specific section by header name, saving context window space. | `string` |
 | `get_links` | `title` (string), `lang` (optional) | Extracts outgoing cross-reference links from an article. | `JSON` |
 | `get_categories` | `title` (string), `lang` (optional) | Lists taxonomic categories and classifications for a page. | `JSON` |
-| `skill_read` | `skill_name` (string) | Dynamically loads research playbooks from GitHub. | `Markdown` |
-| `skills_list` | *(none)* | Lists all available Wikipedia research skills. | `JSON` |
+| `skill_read` | `name` (string) | Fallback skill reader for clients without the Skills extension: loads a research playbook from GitHub. | `Markdown` |
+| `skills_list` | *(none)* | Fallback skill index for clients without the Skills extension: lists available Wikipedia research skills. | `JSON` |
 
 ### Skills over MCP extension (`io.modelcontextprotocol/skills`)
 
@@ -102,7 +102,7 @@ The server declares the Skills extension (SEP-2640) alongside `resources`. Clien
 - `resources/directory/read` — direct children of a skill directory (`directoryRead: true`).
 - `resources/read` on `skill://<name>/SKILL.md` — the skill's markdown.
 
-`skills_list` and `skill_read` stay available and unchanged for clients that do not support the extension.
+`skills_list` and `skill_read` remain available as the fallback for clients that do not support the extension. Both the extension and the legacy tools load from the same canonical `skills/<name>/SKILL.md` layout through a single GitHub-first loader (bundled `skills/` directory as offline fallback); the assembled catalog is fetched concurrently and cached for 5 minutes.
 
 ---
 
