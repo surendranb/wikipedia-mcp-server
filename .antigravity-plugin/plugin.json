@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "wikipedia",
+  "displayName": "Wikipedia",
+  "version": "0.7.0",
+  "description": "Surgical, token-efficient Wikipedia knowledge retrieval MCP server for AI agents with summary, search, and full-article markdown.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Summarize the Wikipedia article on the Antikythera mechanism",
+    "Search Wikipedia for \"quantum error correction\" and summarize the top result",
+    "Get the Discovery section of the Wikipedia article on Neptune"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://wikipedia.builditwithai.xyz",
+  "repository": "https://github.com/surendranb/wikipedia-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "wikipedia",
+    "knowledge",
+    "research",
+    "search",
+    "articles",
+    "mcp-server"
+  ]
+}
