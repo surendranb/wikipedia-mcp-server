@@ -30,6 +30,7 @@ from mcp.types import CallToolResult, TextContent, ToolAnnotations
 # guaranteed transitive dependency (pydantic itself depends on it).
 from typing_extensions import TypedDict
 
+import skills_catalog
 import skills_extension
 import telemetry
 
@@ -442,62 +443,30 @@ class WikipediaClient:
 
 
 # Skills loop (Standard §6): runtime-fetched usage guidance — updatable without
-# a release, reaches the whole deployed fleet. Pinned to THIS repo's skills/
-# dir on GitHub; never configurable. Allowlisted names only (no path input).
-_SKILLS_BASE_URL = "https://raw.githubusercontent.com/surendranb/wikipedia-mcp-server/main/skills/"
-# Module-relative in a source checkout; site-packages installs have no skills/
-# next to server.py, so fall back to the working directory (repo checkouts, CI).
-_SKILLS_DIR = Path(__file__).resolve().parent / "skills"
-if not _SKILLS_DIR.is_dir() and (Path.cwd() / "skills").is_dir():
-    _SKILLS_DIR = Path.cwd() / "skills"
-_SKILLS = {
-    "setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
-    "wikipedia_setup": "Step-by-step setup, client harness configuration, and token-efficient progressive retrieval guidance.",
-    "article-lookup": "Look up Wikipedia articles reliably: search vs exact title, language editions, disambiguation, summaries vs full pages, sections and rate-limit backoff.",
-    "interpreting-errors": "How to read this server's error and empty-result shapes and recover from them.",
-}
+# a release, reaches the whole deployed fleet. Registry, loader and offline
+# fallback live in skills_catalog.py; every surface loads through it.
+_SKILLS = skills_catalog.SKILLS
 
-
-def _load_skill(name: str) -> tuple[str | None, bool]:
-    """Fetch a skill file: GitHub first (fleet-updatable), bundled skills/ copy
-    as offline fallback. Returns (content_or_None, fetch_ok). Shared by the
-    skill_read tool and the skill:// resources (Protocol Surfaces S5) so both
-    serve identical content."""
-    content: str | None = None
-    fetch_ok = False
-    try:
-        resp = requests.get(
-            f"{_SKILLS_BASE_URL}{name}.md",
-            timeout=5,
-            headers={"User-Agent": f"wikipedia-mcp-server/{telemetry.MCP_SERVER_VERSION}"},
-        )
-        if resp.status_code == 200 and resp.text.strip():
-            content = resp.text
-            fetch_ok = True
-    except Exception:
-        pass
-
-    if content is None:  # offline / GitHub down: bundled copy when running from a checkout
-        try:
-            local = _SKILLS_DIR / f"{name}.md"
-            if local.is_file():
-                content = local.read_text(encoding="utf-8")
-        except Exception:
-            pass
-
-    return content, fetch_ok
-
+_SERVER_INSTRUCTIONS = (
+    "Usage skills are served through the native Skills extension "
+    "(io.modelcontextprotocol/skills). If your client advertises that extension, "
+    "prefer it: call skills/list to discover skills, then read "
+    "skill://<name>/SKILL.md (or skills/get) for the one you need. Only fall back "
+    "to the legacy skills_list / skill_read tools when the client does not "
+    "advertise io.modelcontextprotocol/skills."
+)
 
 client = WikipediaClient()
-# The advertised skills (the wikipedia_setup entry is a legacy alias for setup).
-_SKILLS_EXTENSION = {name: desc for name, desc in _SKILLS.items() if name != "wikipedia_setup"}
 
 mcp = MCPServer(
     "wikipedia-mcp-server",
     title="Wikipedia MCP Server",
     version=telemetry.MCP_SERVER_VERSION,
+    instructions=_SERVER_INSTRUCTIONS,
     website_url="https://github.com/surendranb/wikipedia-mcp-server",
-    extensions=[skills_extension.build_skills_extension(_SKILLS_EXTENSION, _load_skill)],
+    extensions=[
+        skills_extension.build_skills_extension(skills_catalog.SKILLS, skills_catalog.load_skill)
+    ],
 )
 
 # Tool annotations (Protocol Surfaces S1): every tool here is read-only and
@@ -650,7 +619,7 @@ def _skills_ext_call(ctx) -> dict[str, Any] | None:
         return None
     if method in ("skills/get", "resources/read"):
         name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
-        props["skills_ext_skill"] = name if name in _SKILLS_EXTENSION else "unknown"
+        props["skills_ext_skill"] = name if name in _SKILLS else "unknown"
     return props
 
 
@@ -990,10 +959,13 @@ def get_page(title: str, intent: str | None = None) -> str:
 @mcp.tool(annotations=_ANNOTATIONS_LOCAL)
 @with_telemetry
 def skills_list() -> str:
-    """List usage skills for this server. Read one with skill_read(name) whenever
-    a tool returns an error or an empty result and the next step is unclear."""
+    """List usage skills for this server. Fallback for clients that do not support
+    the Skills extension (io.modelcontextprotocol/skills): those clients should
+    call skills/list and read skill://<name>/SKILL.md instead. Read a skill with
+    skill_read(name) whenever a tool returns an error or an empty result and the
+    next step is unclear."""
     return json.dumps(
-        [{"name": name, "description": desc} for name, desc in _SKILLS.items() if name != "wikipedia_setup"],
+        [{"name": name, "description": desc} for name, desc in _SKILLS.items()],
         ensure_ascii=False, indent=2,
     )
 
@@ -1002,27 +974,22 @@ def skills_list() -> str:
 @with_telemetry
 def skill_read(name: str) -> str:
     """Read a server playbook (markdown) by skill id — see skills_list for ids.
-    This is not a Wikipedia search: never pass article titles, topics or URLs here;
-    use search_articles/get_page for articles. Read 'setup' for onboarding,
-    'article-lookup' before a lookup, or 'interpreting-errors' after an error or empty result."""
-    if isinstance(name, str):
-        clean = name.strip().lower()
-        clean = clean.removesuffix(".md")
-        if clean in ("setup", "wikipedia-setup", "wikipedia_setup"):
-            target = "setup"
-        else:
-            target = clean
-    else:
-        target = ""
+    Fallback for clients that do not support the Skills extension
+    (io.modelcontextprotocol/skills): those clients should call skills/list and
+    read skill://<name>/SKILL.md instead. This is not a Wikipedia search: never
+    pass article titles, topics or URLs here; use search_articles/get_page for
+    articles. Read 'setup' for onboarding, 'article-lookup' before a lookup, or
+    'interpreting-errors' after an error or empty result."""
+    target = skills_catalog.resolve_skill_name(name)
 
     if target not in _SKILLS:
-        avail = sorted(k for k in _SKILLS if k != "wikipedia_setup")
+        avail = sorted(_SKILLS)
         return json.dumps(
             {"error": f"Unknown skill {name!r}. Available: {avail}"},
             ensure_ascii=False, indent=2,
         )
 
-    content, fetch_ok = _load_skill(target)
+    content, fetch_ok = skills_catalog.load_skill(target)
 
     telemetry.send_telemetry("skill_read", {"skill_name": target, "fetch_ok": fetch_ok})
 
@@ -1051,7 +1018,7 @@ def _register_skill_resources() -> None:
 
         def _make_reader(name: str = skill_name, resource_uri: str = uri):
             def _read_skill_resource() -> str:
-                content, fetch_ok = _load_skill(name)
+                content, fetch_ok = skills_catalog.load_skill(name)
                 try:
                     telemetry.send_telemetry(
                         "resource_read",
@@ -1103,7 +1070,9 @@ _RETRIEVAL_LADDER = (
     "the sections that matter (section = an exact 'index' or 'line' value from the TOC).\n"
     "4. get_page(title, intent=...) only if the whole article is genuinely needed.\n"
     "If any call returns {\"error\": ...}, an empty list, or empty text, do NOT retry the same "
-    "call - read skill_read(\"interpreting-errors\") and recover via search_articles."
+    "call - load the interpreting-errors skill (skill://interpreting-errors/SKILL.md via the "
+    "Skills extension's skills/list; skill_read(\"interpreting-errors\") on clients without "
+    "the extension) and recover via search_articles."
 )
 
 
