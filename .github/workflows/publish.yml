@@ -64,8 +64,11 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22.x"
+          node-version: "24.x"
           registry-url: "https://registry.npmjs.org"
+
+      - name: Update npm (trusted publishing needs >= 11.5.1)
+        run: npm install -g npm@latest
 
       - name: Publish to npm
         run: |
@@ -78,13 +81,11 @@ jobs:
           else
             echo "$out"
             grep -q "cannot publish over the previously published version" <<<"$out" || {
-              echo "::error::npm publish failed. E401/ENEEDAUTH means secrets.NPM_TOKEN is missing, expired, or lacks publish rights for this package."
+              echo "::error::npm publish failed. E401/ENEEDAUTH means the npm trusted publisher binding is missing or expired for this package."
               exit 1
             }
             echo "::notice::already published; npm untouched"
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-to-mcp-registry:
     name: Publish to official MCP registry
