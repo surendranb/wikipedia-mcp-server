@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-27
+
 ### Fixed
 - Skills catalog: `skills/list` no longer blocks on one sequential GitHub fetch per skill. The catalog is fetched concurrently (bounded 8-worker pool) and cached for 5 minutes, so repeated `skills/list` and `skills/get` calls are instant; the bundled `skills/` directory remains the offline fallback when GitHub fails or is slow.
 - Server instructions and the `skills_list` / `skill_read` descriptions now prefer the native Skills extension (`io.modelcontextprotocol/skills`: `skills/list` then `skill://<name>/SKILL.md`) when the client advertises it, and describe the legacy tools as the fallback.
