@@ -3,7 +3,7 @@
   "name_for_human": "Wikipedia MCP Server",
   "name_for_model": "wikipedia_mcp_server",
   "description_for_human": "Surgical, token-efficient Wikipedia knowledge retrieval MCP server for AI agents with summary, search, and full-article markdown.",
-  "description_for_model": "Wikipedia MCP Server: Surgical, token-efficient Wikipedia knowledge retrieval MCP server for AI agents with summary, search, and full-article markdown. Tools available: get_summary, get_article, search, get_section, get_links, get_categories, skill_read, skills_list",
+  "description_for_model": "Wikipedia MCP Server: Surgical, token-efficient Wikipedia knowledge retrieval MCP server for AI agents with summary, search, and full-article markdown. Tools available: search_articles, get_summaries, get_toc, get_section, get_page, check_for_updates, skills_list, skill_read",
   "auth": {
     "type": "none"
   },

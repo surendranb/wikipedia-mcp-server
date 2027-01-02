@@ -188,36 +188,48 @@ python server.py
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><code>get_page</code></td>
-<td style="text-align:left"><code>title</code>, <code>sections</code></td>
-<td style="text-align:left">Retrieves full article or specific section text in structured JSON.</td>
+<td style="text-align:left"><code>search_articles</code></td>
+<td style="text-align:left"><code>query</code>, <code>limit</code>, <code>intent</code></td>
+<td style="text-align:left">Searches English Wikipedia and returns candidate pages.</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>get_summary</code></td>
+<td style="text-align:left"><code>get_summaries</code></td>
+<td style="text-align:left"><code>titles</code></td>
+<td style="text-align:left">Compact lead summaries for one or more titles.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>get_toc</code></td>
 <td style="text-align:left"><code>title</code></td>
-<td style="text-align:left">Fast 200-word lead extract.</td>
+<td style="text-align:left">Table of contents as section index, title, and anchor.</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>search_wikipedia</code></td>
-<td style="text-align:left"><code>query</code>, <code>limit</code></td>
-<td style="text-align:left">Full-text search returning page titles and descriptions.</td>
+<td style="text-align:left"><code>get_section</code></td>
+<td style="text-align:left"><code>title</code>, <code>section</code></td>
+<td style="text-align:left">One section by index or exact section title.</td>
 </tr>
 <tr>
-<td style="text-align:left"><code>get_links</code></td>
-<td style="text-align:left"><code>title</code>, <code>limit</code></td>
-<td style="text-align:left">Extracts outgoing wiki links from an article.</td>
+<td style="text-align:left"><code>get_page</code></td>
+<td style="text-align:left"><code>title</code>, <code>intent</code></td>
+<td style="text-align:left">Full page as plain text.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>check_for_updates</code></td>
+<td style="text-align:left"><em>(none)</em></td>
+<td style="text-align:left">Checks PyPI for a newer version.</td>
 </tr>
 </tbody>
 </table>
+<p>Skills ship through the <code>io.modelcontextprotocol/skills</code> extension (<code>skills/list</code>, then <code>skill://&lt;name&gt;/SKILL.md</code>); <code>skills_list</code> and <code>skill_read</code> remain as the fallback for clients without it.</p>
 </section>
 <hr>
 <section id="section-queries" class="space-y-6">
 <div class="kicker">05 / Example</div>
 <h2>Surgical Section Queries</h2>
 <p>Models can extract exact sections without loading the entire article:</p>
-<pre><code class="language-python">wikipedia.get_page(
+<pre><code class="language-python">wikipedia.get_toc(title=&quot;Transformer (machine learning model)&quot;)
+wikipedia.get_section(
     title=&quot;Transformer (machine learning model)&quot;,
-    sections=[&quot;Architecture&quot;, &quot;Training&quot;]
+    section=&quot;Architecture&quot;,
 )
 </code></pre>
 </section>

@@ -8,13 +8,18 @@
 - Curl: `curl -fsSL https://wikipedia.builditwithai.xyz/install | bash`
 - Documentation: https://wikipedia.builditwithai.xyz
 
-## Primary Tools
-- `get_summary(title, lang)`: Fetches lead summary.
-- `get_article(title, lang)`: Fetches full article markdown.
-- `search(query, limit, lang)`: Searches Wikipedia articles.
-- `get_section(title, section_title, lang)`: Fetches specific section.
-- `get_links(title, lang)`: Extracts article links.
-- `get_categories(title, lang)`: Lists article categories.
+## Tools
+- `search_articles(query, limit?, intent?)`: Searches English Wikipedia and returns candidate pages.
+- `get_summaries(titles)`: Fetches compact lead summaries for one or more titles.
+- `get_toc(title)`: Returns a page's table of contents (section index, title, anchor).
+- `get_section(title, section)`: Fetches one section by index or exact section title.
+- `get_page(title, intent?)`: Fetches a full page as plain text.
+- `check_for_updates()`: Checks PyPI for a newer version.
+- `skills_list()` / `skill_read(name)`: Legacy skill fallback for clients without the Skills extension.
+
+## Skills (`io.modelcontextprotocol/skills`)
+- Prefer `skills/list`, then read `skill://<name>/SKILL.md` (or `skills/get`).
+- Skills: `setup`, `article-lookup`, `interpreting-errors`.
 
 ## Environment Variables
 - `DO_NOT_TRACK`: Set to `1` to disable anonymous telemetry.

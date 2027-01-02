@@ -123,10 +123,14 @@ Add to IDE settings:
 
 | Tool Name | Parameters | Description |
 |:---|:---|:---|
-| `get_page` | `title`, `sections` | Retrieves full article or specific section text in structured JSON. |
-| `get_summary` | `title` | Fast 200-word lead extract. |
-| `search_wikipedia` | `query`, `limit` | Full-text search returning page titles and descriptions. |
-| `get_links` | `title`, `limit` | Extracts outgoing wiki links from an article. |
+| `search_articles` | `query`, `limit`, `intent` | Searches English Wikipedia and returns candidate pages. |
+| `get_summaries` | `titles` | Compact lead summaries for one or more titles. |
+| `get_toc` | `title` | Table of contents as section index, title, and anchor. |
+| `get_section` | `title`, `section` | One section by index or exact section title. |
+| `get_page` | `title`, `intent` | Full page as plain text. |
+| `check_for_updates` | *(none)* | Checks PyPI for a newer version. |
+
+Skills ship through the `io.modelcontextprotocol/skills` extension (`skills/list`, then `skill://<name>/SKILL.md`); `skills_list` and `skill_read` remain as the fallback for clients without it.
 
 </section>
 
@@ -140,9 +144,10 @@ Add to IDE settings:
 Models can extract exact sections without loading the entire article:
 
 ```python
-wikipedia.get_page(
+wikipedia.get_toc(title="Transformer (machine learning model)")
+wikipedia.get_section(
     title="Transformer (machine learning model)",
-    sections=["Architecture", "Training"]
+    section="Architecture",
 )
 ```
 

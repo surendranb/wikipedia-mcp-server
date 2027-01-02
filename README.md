@@ -84,14 +84,16 @@ The repo ships an Antigravity plugin manifest (`.antigravity-plugin/plugin.json`
 
 | Tool Name | Parameters | Description | Return Type |
 |---|---|---|---|
-| `get_summary` | `title` (string), `lang` (optional) | Fetches concise, factual lead summary of any Wikipedia page. | `string` |
-| `get_article` | `title` (string), `lang` (optional) | Fetches complete article body formatted in clean, structured Markdown. | `string` |
-| `search` | `query` (string), `limit` (int), `lang` (optional) | Searches Wikipedia articles with autocomplete and relevance ranking. | `JSON` |
-| `get_section` | `title` (string), `section_title` (string), `lang` (optional) | Retrieves a specific section by header name, saving context window space. | `string` |
-| `get_links` | `title` (string), `lang` (optional) | Extracts outgoing cross-reference links from an article. | `JSON` |
-| `get_categories` | `title` (string), `lang` (optional) | Lists taxonomic categories and classifications for a page. | `JSON` |
+| `search_articles` | `query` (string), `limit` (int, optional), `intent` (string, optional) | Searches English Wikipedia and returns a compact list of candidate pages. | `JSON` |
+| `get_summaries` | `titles` (list of strings) | Fetches compact lead summaries for one or more page titles. | `JSON` |
+| `get_toc` | `title` (string) | Returns a page's table of contents as section index, title, and anchor. | `JSON` |
+| `get_section` | `title` (string), `section` (string) | Retrieves one section by section index or exact section title. | `JSON` |
+| `get_page` | `title` (string), `intent` (string, optional) | Fetches a full page as plain text. | `JSON` |
 | `skill_read` | `name` (string) | Fallback skill reader for clients without the Skills extension: loads a research playbook from GitHub. | `Markdown` |
 | `skills_list` | *(none)* | Fallback skill index for clients without the Skills extension: lists available Wikipedia research skills. | `JSON` |
+| `check_for_updates` | *(none)* | Checks PyPI for a newer version of `mcp-server-wikipedia` and returns upgrade instructions. | `JSON` |
+
+All tools target English Wikipedia; none accepts a language parameter. The server also registers the prompts `research-a-topic`, `verify-a-claim`, and `compare-articles`.
 
 ### Skills over MCP extension (`io.modelcontextprotocol/skills`)
 

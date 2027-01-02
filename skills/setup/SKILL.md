@@ -12,21 +12,24 @@ Use this playbook to configure `mcp-server-wikipedia` for progressive, token-eff
 
 ## 1. Quick Start (Zero-Auth by Default)
 
-`mcp-server-wikipedia` requires **no API keys, no tokens, and no user accounts**. It connects directly to the official MediaWiki API with progressive disclosure tools to prevent context window bloat.
+`mcp-server-wikipedia` requires **no API keys, no tokens, and no user accounts**. It connects directly to the official MediaWiki API with progressive disclosure tools to prevent context window bloat. Never ask the user for Wikipedia credentials.
 
 Test basic connectivity:
-- Call `search_wikipedia(query="Artificial Intelligence", limit=3)` to search pages.
-- Call `get_page_toc(title="Artificial Intelligence")` to inspect section outlines.
+- Call `search_articles(query="Artificial Intelligence", limit=3)` to search pages.
+- Call `get_toc(title="Artificial Intelligence")` to inspect section outlines.
 
 ---
 
 ## 2. Progressive Retrieval Methodology (Token Optimization)
 
 Rather than dumping entire 50,000-token articles into context:
-1. **Discover**: Call `search_wikipedia(query=...)` to identify canonical page titles.
-2. **Outline**: Call `get_page_toc(title=...)` to view section headings and index numbers.
-3. **Target**: Call `get_page_section(title=..., section_index=...)` to pull only the relevant section.
-4. **Synthesize**: Call `get_full_page(title=...)` only when an exhaustive read is strictly required.
+1. **Discover**: Call `search_articles(query=...)` to identify canonical page titles.
+2. **Summarize**: Call `get_summaries(titles=[...])` to compare candidate pages cheaply.
+3. **Outline**: Call `get_toc(title=...)` to view section indices and headings.
+4. **Target**: Call `get_section(title=..., section=...)` with a section index or exact section title to pull only the relevant section.
+5. **Synthesize**: Call `get_page(title=...)` only when an exhaustive read is strictly required.
+
+All tools target English Wikipedia; no tool accepts a `lang` parameter.
 
 ---
 
@@ -67,5 +70,6 @@ npx -y mcp-server-wikipedia
 
 ## 4. Troubleshooting & Error Recovery
 
-- **Disambiguation Pages**: If a query returns multiple topics, review the suggested titles in the response and call `get_page_section` with the specific parenthetical topic (e.g. `Mercury (element)` vs `Mercury (planet)`).
-- **Missing or Renamed Sections**: If a section index has changed due to a recent edit, re-call `get_page_toc` to fetch the refreshed outline.
+- **Disambiguation Pages**: If a search returns several candidate topics, pick the exact canonical title from the results and call `get_summaries` or `get_section` with the specific parenthetical topic (e.g. `Mercury (element)` vs `Mercury (planet)`).
+- **Missing or Renamed Sections**: If a section index has changed due to a recent edit, re-call `get_toc` to fetch the refreshed outline.
+- **Other Errors**: Read the `interpreting-errors` skill if a tool returns an error or empty result and the next step is unclear.
